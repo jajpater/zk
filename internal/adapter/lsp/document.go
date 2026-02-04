@@ -3,6 +3,7 @@ package lsp
 import (
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 
@@ -37,7 +38,7 @@ func newDocumentStore(fs core.FileStorage, logger util.Logger) *documentStore {
 
 func (s *documentStore) DidOpen(params protocol.DidOpenTextDocumentParams, notify glsp.NotifyFunc) (*document, error) {
 	langID := params.TextDocument.LanguageID
-	if langID != "markdown" && langID != "vimwiki" && langID != "pandoc" {
+	if langID != "markdown" && langID != "vimwiki" && langID != "pandoc" && langID != "org" && langID != "orgmode" && langID != "org-mode" {
 		return nil, nil
 	}
 
@@ -204,6 +205,8 @@ var documentParser = goldmark.New(
 	),
 )
 
+var orgFileLinkRegexp = regexp.MustCompile(`\[\[file:([^\]]+?)\](?:\[[^\]]*\])?\]\]`)
+
 // byteOffsetToPosition converts a byte offset in source to a protocol.Position (line, character).
 // lineOffsets must contain the byte offset of the start of each line.
 func byteOffsetToPosition(offset int, source []byte, lineOffsets []int) protocol.Position {
@@ -306,6 +309,25 @@ func (d *document) DocumentLinks() ([]documentLink, error) {
 		return ast.WalkContinue, nil
 	})
 
+	for _, match := range orgFileLinkRegexp.FindAllStringSubmatchIndex(d.Content, -1) {
+		if len(match) < 4 {
+			continue
+		}
+		href := d.Content[match[2]:match[3]]
+		if href == "" {
+			continue
+		}
+		links = append(links, documentLink{
+			Href:          href,
+			RelativeToDir: filepath.Dir(d.Path),
+			Range: protocol.Range{
+				Start: byteOffsetToPosition(match[0], source, lineOffsets),
+				End:   byteOffsetToPosition(match[1], source, lineOffsets),
+			},
+			IsWikiLink: false,
+		})
+	}
+
 	return links, nil
 }
 
@@ -327,7 +349,7 @@ func (d *document) IsTagPosition(position protocol.Position, noteContentParser c
 	}
 
 	content := strings.Join(lines, "\n")
-	note, err := noteContentParser.ParseNoteContent(content)
+	note, err := core.ParseNoteContentWithPath(noteContentParser, content, d.Path)
 	if err != nil {
 		return false
 	}

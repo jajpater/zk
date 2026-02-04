@@ -24,6 +24,19 @@ type NoteContentParser interface {
 	ParseNoteContent(content string) (*NoteContent, error)
 }
 
+// NoteContentParserWithPath parses a note's content with access to its path.
+type NoteContentParserWithPath interface {
+	ParseNoteContentAt(content string, path string) (*NoteContent, error)
+}
+
+// ParseNoteContentWithPath parses note content and passes the path when supported.
+func ParseNoteContentWithPath(parser NoteContentParser, content string, path string) (*NoteContent, error) {
+	if parserWithPath, ok := parser.(NoteContentParserWithPath); ok {
+		return parserWithPath.ParseNoteContentAt(content, path)
+	}
+	return parser.ParseNoteContent(content)
+}
+
 // NoteContent holds the data parsed from the note content.
 type NoteContent struct {
 	// Title is the heading of the note.
@@ -61,7 +74,7 @@ func (n *Notebook) ParseNoteWithContent(absPath string, content []byte) (*Note, 
 	}
 
 	contentStr := string(content)
-	contentParts, err := n.Parser.ParseNoteContent(contentStr)
+	contentParts, err := ParseNoteContentWithPath(n.Parser, contentStr, absPath)
 	if err != nil {
 		return nil, wrap(err)
 	}

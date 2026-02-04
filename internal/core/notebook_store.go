@@ -197,8 +197,11 @@ const defaultConfig = `# zk configuration file
 # Template used to generate a note's filename, without extension.
 #filename = "\{{id}}"
 
-# The file extension used for the notes.
+# The file extension used for new notes.
 #extension = "md"
+
+# The file extensions included when indexing notes.
+#extensions = ["md", "org"]
 
 # Template used to generate a note's content.
 # If not an absolute path or "~/unix/path", it's relative to .zk/templates/

@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
@@ -131,8 +132,20 @@ func (t *indexTask) execute(callback func(change paths.DiffChange)) (NoteIndexin
 			return true, err
 		}
 
-		if filepath.Ext(path) != "."+group.Note.Extension {
-			notifyIgnored("expected extension \"" + group.Note.Extension + "\"")
+		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
+		allowed := group.Note.ExtensionsList()
+		if len(allowed) == 0 {
+			allowed = []string{group.Note.Extension}
+		}
+		isAllowed := false
+		for _, candidate := range allowed {
+			if strings.EqualFold(candidate, ext) {
+				isAllowed = true
+				break
+			}
+		}
+		if !isAllowed {
+			notifyIgnored("expected extension \"" + strings.Join(allowed, "\", \"") + "\"")
 			return true, nil
 		}
 

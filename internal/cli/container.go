@@ -6,11 +6,13 @@ import (
 	"path/filepath"
 
 	"github.com/zk-org/zk/internal/adapter/editor"
+	"github.com/zk-org/zk/internal/adapter/format"
 	"github.com/zk-org/zk/internal/adapter/fs"
 	"github.com/zk-org/zk/internal/adapter/fzf"
 	"github.com/zk-org/zk/internal/adapter/handlebars"
 	hbhelpers "github.com/zk-org/zk/internal/adapter/handlebars/helpers"
 	"github.com/zk-org/zk/internal/adapter/markdown"
+	"github.com/zk-org/zk/internal/adapter/org"
 	"github.com/zk-org/zk/internal/adapter/sqlite"
 	"github.com/zk-org/zk/internal/adapter/term"
 	"github.com/zk-org/zk/internal/core"
@@ -107,16 +109,22 @@ func NewContainer(version string) (*Container, error) {
 					return nil, err
 				}
 
+				markdownParser := markdown.NewParser(
+					markdown.ParserOpts{
+						HashtagEnabled:      config.Format.Markdown.Hashtags,
+						MultiWordTagEnabled: config.Format.Markdown.MultiwordTags,
+						ColontagEnabled:     config.Format.Markdown.ColonTags,
+					},
+					logger,
+				)
+				orgParser := org.NewParser(logger)
+				noteParser := format.NewMultiParser(markdownParser, map[string]core.NoteContentParser{
+					".org": orgParser,
+				})
+
 				notebook := core.NewNotebook(path, config, core.NotebookPorts{
-					NoteIndex: sqlite.NewNoteIndex(path, db, logger),
-					NoteContentParser: markdown.NewParser(
-						markdown.ParserOpts{
-							HashtagEnabled:      config.Format.Markdown.Hashtags,
-							MultiWordTagEnabled: config.Format.Markdown.MultiwordTags,
-							ColontagEnabled:     config.Format.Markdown.ColonTags,
-						},
-						logger,
-					),
+					NoteIndex:         sqlite.NewNoteIndex(path, db, logger),
+					NoteContentParser: noteParser,
 					TemplateLoaderFactory: func(language string) (core.TemplateLoader, error) {
 						loader := handlebars.NewLoader(handlebars.LoaderOpts{
 							LookupPaths: []string{

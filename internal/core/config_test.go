@@ -20,6 +20,7 @@ func TestParseDefaultConfig(t *testing.T) {
 		Note: NoteConfig{
 			FilenameTemplate: "{{id}}",
 			Extension:        "md",
+			Extensions:       []string{"md"},
 			BodyTemplatePath: opt.NullString,
 			IDOptions: IDOptions{
 				Length:  4,
@@ -155,6 +156,7 @@ func TestParseComplete(t *testing.T) {
 		Note: NoteConfig{
 			FilenameTemplate: "{{id}}.note",
 			Extension:        "txt",
+			Extensions:       []string{"txt"},
 			BodyTemplatePath: opt.NewString("default.note"),
 			IDOptions: IDOptions{
 				Length:  4,
@@ -171,6 +173,7 @@ func TestParseComplete(t *testing.T) {
 				Note: NoteConfig{
 					FilenameTemplate: "{{date}}.md",
 					Extension:        "note",
+					Extensions:       []string{"note"},
 					BodyTemplatePath: opt.NewString("log.md"),
 					IDOptions: IDOptions{
 						Length:  8,
@@ -192,6 +195,7 @@ func TestParseComplete(t *testing.T) {
 				Note: NoteConfig{
 					FilenameTemplate: "{{slug title}}.md",
 					Extension:        "txt",
+					Extensions:       []string{"txt"},
 					BodyTemplatePath: opt.NewString("default.note"),
 					IDOptions: IDOptions{
 						Length:  4,
@@ -212,6 +216,7 @@ func TestParseComplete(t *testing.T) {
 				Note: NoteConfig{
 					FilenameTemplate: "{{id}}.note",
 					Extension:        "txt",
+					Extensions:       []string{"txt"},
 					BodyTemplatePath: opt.NewString("default.note"),
 					IDOptions: IDOptions{
 						Length:  4,
@@ -362,6 +367,7 @@ func TestParseMergesGroupConfig(t *testing.T) {
 		Note: NoteConfig{
 			FilenameTemplate: "root-filename",
 			Extension:        "txt",
+			Extensions:       []string{"txt"},
 			BodyTemplatePath: opt.NewString("root-template"),
 			IDOptions: IDOptions{
 				Length:  42,
@@ -378,6 +384,7 @@ func TestParseMergesGroupConfig(t *testing.T) {
 				Note: NoteConfig{
 					FilenameTemplate: "log-filename",
 					Extension:        "txt",
+					Extensions:       []string{"txt"},
 					BodyTemplatePath: opt.NewString("log-template"),
 					IDOptions: IDOptions{
 						Length:  8,
@@ -399,6 +406,7 @@ func TestParseMergesGroupConfig(t *testing.T) {
 				Note: NoteConfig{
 					FilenameTemplate: "root-filename",
 					Extension:        "txt",
+					Extensions:       []string{"txt"},
 					BodyTemplatePath: opt.NewString("root-template"),
 					IDOptions: IDOptions{
 						Length:  42,

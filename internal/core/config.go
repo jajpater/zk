@@ -39,6 +39,7 @@ func NewDefaultConfig() Config {
 		Note: NoteConfig{
 			FilenameTemplate: "{{id}}",
 			Extension:        "md",
+			Extensions:       []string{"md"},
 			BodyTemplatePath: opt.NullString,
 			Lang:             "en",
 			DefaultTitle:     "Untitled",
@@ -247,6 +248,8 @@ type NoteConfig struct {
 	FilenameTemplate string
 	// Extension appended to the filename.
 	Extension string
+	// Extensions accepted when indexing notes.
+	Extensions []string
 	// Path to the handlebars template used when generating the note content.
 	BodyTemplatePath opt.String
 	// Language of the note content.
@@ -257,6 +260,17 @@ type NoteConfig struct {
 	IDOptions IDOptions
 	// Path globs to ignore when indexing notes.
 	Exclude []string
+}
+
+// ExtensionsList returns the list of extensions accepted for indexing.
+func (c NoteConfig) ExtensionsList() []string {
+	if len(c.Extensions) > 0 {
+		return c.Extensions
+	}
+	if c.Extension != "" {
+		return []string{c.Extension}
+	}
+	return []string{}
 }
 
 // GroupConfig holds the user configuration for a given group of notes.
@@ -288,6 +302,11 @@ func (c GroupConfig) Clone() GroupConfig {
 
 	clone.Paths = make([]string, len(c.Paths))
 	copy(clone.Paths, c.Paths)
+
+	if c.Note.Extensions != nil {
+		clone.Note.Extensions = make([]string, len(c.Note.Extensions))
+		copy(clone.Note.Extensions, c.Note.Extensions)
+	}
 
 	clone.Extra = make(map[string]string)
 	maps.Copy(clone.Extra, c.Extra)
@@ -342,8 +361,15 @@ func ParseConfig(content []byte, path string, parentConfig Config, isGlobal bool
 	if note.Filename != "" {
 		config.Note.FilenameTemplate = note.Filename
 	}
+	if len(note.Extensions) > 0 {
+		config.Note.Extensions = normalizeExtensions(note.Extensions)
+	}
 	if note.Extension != "" {
+		if len(note.Extensions) == 0 {
+			config.Note.Extensions = []string{}
+		}
 		config.Note.Extension = note.Extension
+		config.Note.Extensions = mergeExtension(config.Note.Extensions, note.Extension)
 	}
 	if note.Template != "" {
 		expanded, err := paths.ExpandPath(note.Template)
@@ -505,8 +531,15 @@ func (c GroupConfig) merge(tomlConf tomlGroupConfig, name string) GroupConfig {
 	if note.Filename != "" {
 		res.Note.FilenameTemplate = note.Filename
 	}
+	if len(note.Extensions) > 0 {
+		res.Note.Extensions = normalizeExtensions(note.Extensions)
+	}
 	if note.Extension != "" {
+		if len(note.Extensions) == 0 {
+			res.Note.Extensions = []string{}
+		}
 		res.Note.Extension = note.Extension
+		res.Note.Extensions = mergeExtension(res.Note.Extensions, note.Extension)
 	}
 	if note.Template != "" {
 		res.Note.BodyTemplatePath = opt.NewNotEmptyString(note.Template)
@@ -555,6 +588,7 @@ type tomlNotebookConfig struct {
 type tomlNoteConfig struct {
 	Filename     string
 	Extension    string
+	Extensions   []string
 	Template     string
 	Lang         string   `toml:"language"`
 	DefaultTitle string   `toml:"default-title"`
@@ -612,6 +646,35 @@ type tomlLSPConfig struct {
 type tomlMissingBacklinkConfig struct {
 	Level    string `toml:"level"`
 	Position string `toml:"position"`
+}
+
+func normalizeExtensions(extensions []string) []string {
+	normalized := []string{}
+	for _, ext := range extensions {
+		ext = strings.TrimSpace(ext)
+		if ext == "" {
+			continue
+		}
+		ext = strings.TrimPrefix(ext, ".")
+		ext = strings.ToLower(ext)
+		normalized = append(normalized, ext)
+	}
+	return normalized
+}
+
+func mergeExtension(extensions []string, extension string) []string {
+	extension = strings.TrimSpace(extension)
+	if extension == "" {
+		return extensions
+	}
+	extension = strings.TrimPrefix(extension, ".")
+	extension = strings.ToLower(extension)
+	for _, ext := range extensions {
+		if strings.EqualFold(ext, extension) {
+			return extensions
+		}
+	}
+	return append(extensions, extension)
 }
 
 func charsetFromString(charset string) Charset {
